@@ -193,6 +193,26 @@ def test_mapping_dll_source():
     assert 'EXPORT_DATA(PyExc_ValueError)' in src
     assert 'EXPORT_FUNC(_Py_Dealloc)' not in src
 
+@pytest.mark.parametrize('name, expected', [
+    ('PyBool_FromLong', 'PyAPI_FUNC(PyObject *) PyBool_FromLong(long arg0);'),
+    ('PyLong_FromLong', 'PyAPI_FUNC(PyObject *) PyLong_FromLong(long arg0);'),
+    ('PyLong_AsLong', 'PyAPI_FUNC(long) PyLong_AsLong(PyObject * arg0);'),
+    ('PyLong_AsLongAndOverflow',
+     'PyAPI_FUNC(long) PyLong_AsLongAndOverflow(PyObject * arg0, int * arg1);'),
+    ('PyLong_AsUnsignedLong',
+     'PyAPI_FUNC(unsigned long) PyLong_AsUnsignedLong(PyObject * arg0);'),
+    ('PyLong_AsUnsignedLongMask',
+     'PyAPI_FUNC(unsigned long) PyLong_AsUnsignedLongMask(PyObject * arg0);'),
+    ('PyThreadState_SetAsyncExc',
+     'PyAPI_FUNC(int) PyThreadState_SetAsyncExc(unsigned long arg0, PyObject * arg1);'),
+])
+def test_long_decl(name, expected):
+    # C 'long' must stay 'long' in pypy_decl.h, even on Windows where
+    # rffi.LONG is the same lltype as rffi.INT: C++ treats the two as
+    # different types (pypy/pypy#5819)
+    func = FUNCTIONS_BY_HEADER['pypy_decl.h'][name]
+    assert func.get_api_decl(name, LowLevelDatabase()) == expected
+
 def test_write_func():
     db = LowLevelDatabase()
     cdef = """

@@ -1,5 +1,5 @@
 from pypy.module.cpyext.api import (
-    cpython_api, CANNOT_FAIL, cpython_struct)
+    cpython_api, cts, CANNOT_FAIL, cpython_struct)
 from pypy.module.cpyext.pyobject import PyObject, decref, make_ref, from_ref
 from pypy.module.cpyext.modsupport import PyModuleDef
 from pypy.interpreter.error import OperationError, oefmt
@@ -440,7 +440,8 @@ def _Py_IsFinalizing(space):
     implement _Py_Finalizing as a macro."""
     return space.sys.finalizing
 
-@cpython_api([lltype.Unsigned, PyObject], rffi.INT, error=CANNOT_FAIL, abi3=True)
+@cts.decl("int PyThreadState_SetAsyncExc(unsigned long id, PyObject *exc)",
+          error=CANNOT_FAIL, abi3=True)
 def PyThreadState_SetAsyncExc(space, id, w_exc):
     """ Asynchronously raise an exception in a thread. The id argument is the
     thread id of the target thread; exc is the exception object to be raised.
@@ -451,10 +452,9 @@ def PyThreadState_SetAsyncExc(space, id, w_exc):
     NULL, the pending exception (if any) for the thread is cleared. This raises
     no exceptions.
     """
-    from rpython.rlib.rarithmetic import r_uint
     from pypy.module.__pypy__.interp_signal import _raise_in_thread
     try:
-        _raise_in_thread(space, r_uint(id), w_exc)
+        _raise_in_thread(space, rffi.cast(lltype.Unsigned, id), w_exc)
     except OperationError as e:
         if not e.match(space, space.w_ValueError):
             e.write_unraisable(space, "PyThreadState_SetAsyncExc")
